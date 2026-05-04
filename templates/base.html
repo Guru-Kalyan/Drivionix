@@ -1,0 +1,578 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMS Admin — DRIVIONIX</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Playfair+Display:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#0A1628;--navy-mid:#0E1F3D;--navy-light:#132D54;
+  --teal:#1B8DCC;--teal-light:#1EAFE6;--teal-glow:rgba(27,141,204,.12);--teal-deep:#0E6AB3;
+  --white:#F8FAFC;--off-white:#EEF2F7;
+  --gray-50:#F5F7FA;--gray-100:#DDE3EB;--gray-200:#C1CAD6;--gray-400:#8295A8;--gray-600:#516578;
+  --text-primary:#0A1628;--text-secondary:#516578;
+  --red:#DC3545;--red-bg:rgba(220,53,69,.08);
+  --green:#0F9D58;--green-bg:rgba(15,157,88,.08);
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-body:'DM Sans','Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --radius:8px;--radius-lg:12px;
+  --shadow-sm:0 1px 3px rgba(10,22,40,.06);--shadow-md:0 4px 16px rgba(10,22,40,.08);--shadow-lg:0 8px 32px rgba(10,22,40,.12);
+  --transition:cubic-bezier(.22,1,.36,1);
+}
+html{font-size:15px}
+body{font-family:var(--font-body);color:var(--text-primary);background:var(--gray-50);display:flex;min-height:100vh;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+button{cursor:pointer;font-family:var(--font-body);border:none;background:none}
+input,textarea,select{font-family:var(--font-body)}
+
+/* ─── SIDEBAR ─── */
+.sidebar{width:260px;background:var(--navy);color:#fff;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform .3s var(--transition)}
+.sidebar-logo{padding:24px 24px 20px;border-bottom:1px solid rgba(255,255,255,.06)}
+.sidebar-logo img{height:30px}
+.sidebar-nav{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:var(--radius);font-size:.9rem;font-weight:500;color:rgba(255,255,255,.55);transition:all .25s;cursor:pointer}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.85)}
+.nav-item.active{background:var(--teal-glow);color:var(--teal-light);font-weight:600}
+.nav-item svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+.nav-divider{height:1px;background:rgba(255,255,255,.06);margin:12px 16px}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.06);font-size:.78rem;color:rgba(255,255,255,.3)}
+.sidebar-footer a{color:var(--teal-light);font-weight:600}
+
+/* ─── MAIN ─── */
+.main{margin-left:260px;flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:#fff;border-bottom:1px solid var(--gray-100);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar h1{font-family:var(--font-display);font-size:1.25rem;font-weight:600;color:var(--navy)}
+.topbar-actions{display:flex;align-items:center;gap:12px}
+.topbar-btn{display:flex;align-items:center;gap:6px;padding:8px 18px;border-radius:50px;font-size:.85rem;font-weight:600;transition:all .3s}
+.btn-view{background:var(--off-white);color:var(--text-primary)}
+.btn-view:hover{background:var(--gray-100)}
+.btn-reset{background:var(--red-bg);color:var(--red)}
+.btn-reset:hover{background:var(--red);color:#fff}
+.topbar-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.content{padding:32px;flex:1}
+
+/* ─── PANELS ─── */
+.panel{display:none}
+.panel.active{display:block}
+.panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.panel-header h2{font-family:var(--font-display);font-size:1.5rem;font-weight:600;color:var(--navy)}
+.panel-desc{font-size:.9rem;color:var(--gray-600);margin-bottom:24px;max-width:600px;line-height:1.6}
+
+/* ─── CARDS ─── */
+.card{background:#fff;border:1px solid var(--gray-100);border-radius:var(--radius-lg);padding:28px;margin-bottom:20px;transition:box-shadow .3s}
+.card:hover{box-shadow:var(--shadow-sm)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+
+/* ─── FORM FIELDS ─── */
+.field{margin-bottom:20px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:var(--radius);font-size:.9rem;transition:all .3s;outline:none;background:#fff;color:var(--text-primary)}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-glow)}
+.field textarea{min-height:80px;resize:vertical;line-height:1.6}
+.field .hint{font-size:.75rem;color:var(--gray-400);margin-top:4px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.field-row{grid-template-columns:1fr}}
+
+/* ─── BUTTONS ─── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border-radius:50px;font-weight:600;font-size:.88rem;transition:all .3s var(--transition)}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-light);transform:translateY(-1px);box-shadow:0 4px 16px rgba(27,141,204,.25)}
+.btn-secondary{background:var(--off-white);color:var(--text-primary)}
+.btn-secondary:hover{background:var(--gray-100)}
+.btn-danger{background:var(--red-bg);color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-add{width:100%;padding:14px;border:2px dashed var(--gray-200);border-radius:var(--radius-lg);color:var(--gray-400);font-weight:600;font-size:.88rem;transition:all .3s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-add:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-glow)}
+.btn-add svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* ─── DATA LIST ITEMS ─── */
+.data-item{display:flex;align-items:center;gap:16px;padding:16px 20px;background:#fff;border:1px solid var(--gray-100);border-radius:var(--radius-lg);margin-bottom:10px;transition:all .3s}
+.data-item:hover{border-color:var(--gray-200);box-shadow:var(--shadow-sm)}
+.data-item-info{flex:1;min-width:0}
+.data-item-info h4{font-size:.95rem;font-weight:600;color:var(--navy);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.data-item-info p{font-size:.8rem;color:var(--gray-400);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.data-item-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.data-item-icon svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.8}
+.data-item-icon.blue{background:linear-gradient(135deg,var(--teal-deep),var(--teal))}
+.data-item-icon.cyan{background:linear-gradient(135deg,var(--teal),var(--teal-light))}
+.data-item-actions{display:flex;gap:6px;flex-shrink:0}
+.act-btn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:all .25s}
+.act-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.act-edit{background:var(--teal-glow);color:var(--teal)}
+.act-edit:hover{background:var(--teal);color:#fff}
+.act-del{background:var(--red-bg);color:var(--red)}
+.act-del:hover{background:var(--red);color:#fff}
+
+/* ─── CLIENT ITEMS ─── */
+.client-item{display:flex;align-items:center;gap:14px}
+.client-item img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:var(--off-white);padding:4px}
+
+/* ─── MODAL ─── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,22,40,.45);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:0;width:520px;max-width:92vw;max-height:85vh;overflow:hidden;box-shadow:var(--shadow-lg);display:flex;flex-direction:column}
+.modal-head{padding:24px 28px 16px;border-bottom:1px solid var(--gray-100);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{font-family:var(--font-display);font-size:1.15rem;font-weight:600;color:var(--navy)}
+.modal-close{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.modal-close:hover{background:var(--off-white)}
+.modal-close svg{width:18px;height:18px;stroke:var(--navy);fill:none;stroke-width:2}
+.modal-body{padding:20px 28px;overflow-y:auto;flex:1}
+.modal-foot{padding:16px 28px;border-top:1px solid var(--gray-100);display:flex;justify-content:flex-end;gap:10px}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--navy);color:#fff;padding:14px 28px;border-radius:var(--radius-lg);font-size:.9rem;font-weight:500;box-shadow:var(--shadow-lg);z-index:300;opacity:0;transform:translateY(16px);transition:all .4s var(--transition);pointer-events:none;display:flex;align-items:center;gap:10px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast svg{width:18px;height:18px;stroke:var(--teal-light);fill:none;stroke-width:2;flex-shrink:0}
+
+/* ─── STATS ROW ─── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:#fff;border:1px solid var(--gray-100);border-radius:var(--radius-lg);padding:20px 24px;display:flex;align-items:center;gap:16px}
+.stat-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.stat-icon svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
+.stat-icon.i1{background:linear-gradient(135deg,var(--teal-deep),var(--teal))}
+.stat-icon.i2{background:linear-gradient(135deg,var(--teal),var(--teal-light))}
+.stat-icon.i3{background:linear-gradient(135deg,#0E6AB3,#1B8DCC)}
+.stat-icon.i4{background:linear-gradient(135deg,#1EAFE6,#5CC8F0)}
+.stat-value{font-family:var(--font-display);font-size:1.6rem;font-weight:700;color:var(--navy);line-height:1}
+.stat-label{font-size:.78rem;color:var(--gray-400);margin-top:2px}
+@media(max-width:900px){.stats-row{grid-template-columns:1fr 1fr}}
+@media(max-width:500px){.stats-row{grid-template-columns:1fr}}
+
+/* ─── MOBILE ─── */
+.mobile-toggle{display:none;position:fixed;top:16px;left:16px;z-index:150;width:44px;height:44px;background:var(--navy);border-radius:10px;align-items:center;justify-content:center;box-shadow:var(--shadow-md)}
+.mobile-toggle svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .mobile-toggle{display:flex}
+  .topbar{padding:0 16px 0 68px}
+  .content{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- MOBILE TOGGLE -->
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">
+  <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <a href="/"><img src="{% static 'logo.png' %}" alt="DRIVIONIX"></a>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{% url 'dashboard' %}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <div class="nav-divider"></div>
+    <a href="{% url 'hero' %}" class="nav-item {% if active_page == 'hero' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Hero Section
+    </a>
+    <a href="{% url 'categories' %}" class="nav-item {% if active_page == 'categories' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Categories
+    </a>
+    <a href="{% url 'products' %}" class="nav-item {% if active_page == 'products' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="1"/><line x1="15" y1="4" x2="15" y2="1"/><line x1="9" y1="23" x2="9" y2="20"/><line x1="15" y1="23" x2="15" y2="20"/></svg>
+      Product Models
+    </a>
+    <a href="{% url 'services' %}" class="nav-item {% if active_page == 'services' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Services
+    </a>
+    <a href="{% url 'clients' %}" class="nav-item {% if active_page == 'clients' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Clients
+    </a>
+    <a href="{% url 'cases' %}" class="nav-item {% if active_page == 'cases' %}active{% endif %}">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Case Studies
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="../index.html">← View Live Site</a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <h1 id="topbarTitle">{% block title %}Dashboard{% endblock %}</h1>
+    <div class="topbar-actions">
+      <a href="/" target="_blank" class="topbar-btn btn-view">
+        <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        View Site
+      </a>
+      <button class="topbar-btn btn-reset" onclick="logout()">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        Logout
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% block modals %}{% endblock %}
+
+<div class="toast" id="toast"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span id="toastMsg"></span></div>
+
+<!-- <script src="/data.js"></script> -->
+
+<script>
+  // Global Auth Check
+  if (!localStorage.getItem('token')) {
+    window.location.href = '/login/';
+  }
+
+/* ─── STATE ─── */
+let editingId = null;
+
+/* ─── HELPERS ─── */
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+function toast(msg){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)}
+
+/* ─── MODAL ─── */
+function openModal(type,id){
+  editingId=id||null;
+  const overlay=document.getElementById('modal'+type.charAt(0).toUpperCase()+type.slice(1));
+  const titleEl=document.getElementById('modal'+type.charAt(0).toUpperCase()+type.slice(1)+'Title');
+  if(titleEl)titleEl.textContent=id?'Edit '+type.charAt(0).toUpperCase()+type.slice(1):'Add '+type.charAt(0).toUpperCase()+type.slice(1);
+  if(type==='category'&&id){
+    const c=DX.categories().find(x=>x.id===id);
+    if(c){
+      document.getElementById('catId').value=c.id;
+      document.getElementById('catId').disabled=true;
+      document.getElementById('catName').value=c.name;
+      document.getElementById('catTagline').value=c.tagline||'';
+      document.getElementById('catDesc').value=c.desc||'';
+      document.getElementById('catImage').value=c.imageUrl||'';
+      document.getElementById('catHeroImage').value=c.heroImageUrl||'';
+    }
+  }else if(type==='category'){
+    document.getElementById('catId').value='';
+    document.getElementById('catId').disabled=false;
+    document.getElementById('catName').value='';
+    document.getElementById('catTagline').value='';
+    document.getElementById('catDesc').value='';
+    document.getElementById('catImage').value='';
+    document.getElementById('catHeroImage').value='';
+  }
+  if(type==='product'&&id){
+    const p=DX.products().find(x=>x.id===id);
+    if(p){
+      document.getElementById('prodName').value=p.name;
+      document.getElementById('prodCategory').value=p.category;
+      document.getElementById('prodDesc').value=p.desc;
+      document.getElementById('prodBrief').value=p.brief||'';
+      document.getElementById('prodTags').value=(p.tags||[]).join(', ');
+      document.getElementById('prodSpecs').value=(p.specs||[]).map(s=>s.label+' | '+s.value).join('\n');
+      document.getElementById('prodApps').value=(p.applications||[]).map(a=>a.name+(a.image?' | '+a.image:'')).join('\n');
+      document.getElementById('prodHeroImage').value=p.heroImageUrl||'';
+      document.getElementById('prodShowcaseImage').value=p.showcaseImageUrl||'';
+      document.getElementById('prodDatasheet').value=p.datasheetUrl||'';
+      document.getElementById('prodManual').value=p.manualUrl||'';
+    }
+  }else if(type==='product'){
+    document.getElementById('prodName').value='';document.getElementById('prodCategory').value='';
+    document.getElementById('prodDesc').value='';document.getElementById('prodBrief').value='';
+    document.getElementById('prodTags').value='';document.getElementById('prodSpecs').value='';
+    document.getElementById('prodApps').value='';document.getElementById('prodHeroImage').value='';
+    document.getElementById('prodShowcaseImage').value='';
+    document.getElementById('prodDatasheet').value='';document.getElementById('prodManual').value='';
+  }
+  if(type==='service'&&id){
+    const s=DX.services().find(x=>x.id===id);
+    if(s){
+      document.getElementById('svcId').value=s.id;
+      document.getElementById('svcId').disabled=true;
+      document.getElementById('svcName').value=s.name;
+      document.getElementById('svcIcon').value=s.icon||'';
+      document.getElementById('svcTagline').value=s.tagline||'';
+      document.getElementById('svcBrief').value=s.brief||'';
+      document.getElementById('svcFeatures').value=(s.features||[]).join('\n');
+      document.getElementById('svcProcess').value=(s.process||[]).map(p=>p.step+' | '+p.desc).join('\n');
+      document.getElementById('svcProcessImage').value=s.processImageUrl||'';
+      document.getElementById('svcStats').value=(s.stats||[]).map(st=>st.value+' | '+st.label).join('\n');
+    }
+  }else if(type==='service'){
+    document.getElementById('svcId').value='';document.getElementById('svcId').disabled=false;
+    document.getElementById('svcName').value='';document.getElementById('svcIcon').value='';
+    document.getElementById('svcTagline').value='';document.getElementById('svcBrief').value='';
+    document.getElementById('svcFeatures').value='';document.getElementById('svcProcess').value='';
+    document.getElementById('svcProcessImage').value='';
+    document.getElementById('svcStats').value='';
+  }
+  if(type==='client'&&id){
+    const c=DX.clients().find(x=>x.id===id);
+    if(c){document.getElementById('clientName').value=c.name;document.getElementById('clientLogo').value=c.logo}
+  }else if(type==='client'){document.getElementById('clientName').value='';document.getElementById('clientLogo').value=''}
+  if(type==='case'&&id){
+    const c=DX.cases().find(x=>x.id===id);
+    if(c){document.getElementById('caseTitle').value=c.title;document.getElementById('caseIndustry').value=c.industry;document.getElementById('caseChallenge').value=c.challenge;document.getElementById('caseSolution').value=c.solution;document.getElementById('caseResults').value=(c.results||[]).map(r=>r.value+'|'+r.label).join(', ')}
+  }else if(type==='case'){document.getElementById('caseTitle').value='';document.getElementById('caseIndustry').value='';document.getElementById('caseChallenge').value='';document.getElementById('caseSolution').value='';document.getElementById('caseResults').value=''}
+  overlay.classList.add('open');
+}
+function closeModal(type){document.getElementById('modal'+type.charAt(0).toUpperCase()+type.slice(1)).classList.remove('open');editingId=null}
+
+/* ─── HERO ─── */
+function loadHeroForm(){
+  const h=DX.hero();
+  document.getElementById('heroBadge').value=h.badge;
+  document.getElementById('heroTitle').value=h.title;
+  document.getElementById('heroAccent').value=h.accent;
+  document.getElementById('heroTitleEnd').value=h.titleEnd;
+  document.getElementById('heroSubtitle').value=h.subtitle;
+}
+function saveHero(){
+  const data={
+    badge:document.getElementById('heroBadge').value.trim(),
+    title:document.getElementById('heroTitle').value.trim(),
+    accent:document.getElementById('heroAccent').value.trim(),
+    titleEnd:document.getElementById('heroTitleEnd').value.trim(),
+    subtitle:document.getElementById('heroSubtitle').value.trim()
+  };
+  DX.saveHero(data);
+  toast('Hero section saved');
+}
+
+/* ─── CATEGORIES ─── */
+function renderCategories(){
+  const cats=DX.categories();
+  const products=DX.products();
+  document.getElementById('categoriesList').innerHTML=cats.map(c=>{
+    const modelCount=products.filter(p=>p.category===c.id).length;
+    return `
+    <div class="data-item">
+      <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+      <div class="data-item-info"><h4>${esc(c.name)} <span style="font-family:var(--font-mono);font-size:.72rem;color:var(--gray-400);font-weight:400;margin-left:8px">${esc(c.id)}</span></h4><p>${esc(c.tagline||'—')} · ${modelCount} ${modelCount===1?'model':'models'}${c.imageUrl?' · Image ✓':''}${c.heroImageUrl?' · Hero ✓':''}</p></div>
+      <div class="data-item-actions">
+        <button class="act-btn act-edit" onclick="openModal('category','${c.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="act-btn act-del" onclick="deleteCategory('${c.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+      </div>
+    </div>`;
+  }).join('')+`<button class="btn-add" onclick="openModal('category')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Category</button>`;
+  updateStats();
+}
+
+function saveCategory(){
+  const id=document.getElementById('catId').value.trim();
+  const name=document.getElementById('catName').value.trim();
+  const tagline=document.getElementById('catTagline').value.trim();
+  const desc=document.getElementById('catDesc').value.trim();
+  const imageUrl=document.getElementById('catImage').value.trim();
+  const heroImageUrl=document.getElementById('catHeroImage').value.trim();
+  if(!id){toast('Category ID is required');return}
+  if(!name){toast('Category name is required');return}
+  // Validate ID format: no spaces, only letters/numbers/hyphens/underscores
+  if(!/^[A-Za-z0-9_-]+$/.test(id)){toast('Category ID can only contain letters, numbers, hyphens, and underscores');return}
+  let cats=DX.categories();
+  if(editingId){
+    const c=cats.find(x=>x.id===editingId);
+    if(c)Object.assign(c,{name,tagline,desc,imageUrl,heroImageUrl});
+  }else{
+    // Check uniqueness
+    if(cats.find(c=>c.id===id)){toast('A category with that ID already exists');return}
+    cats.push({id,name,tagline,desc,imageUrl,heroImageUrl});
+  }
+  DX.saveCategories(cats);renderCategories();closeModal('category');
+  toast(editingId?'Category updated':'Category added');
+}
+
+function deleteCategory(id){
+  const products=DX.products();
+  const modelCount=products.filter(p=>p.category===id).length;
+  if(modelCount>0){
+    if(!confirm(`This category has ${modelCount} product model${modelCount===1?'':'s'} assigned to it. Deleting this category will leave those models orphaned. Continue?`))return;
+  }else{
+    if(!confirm('Delete this category?'))return;
+  }
+  const cats=DX.categories().filter(c=>c.id!==id);
+  DX.saveCategories(cats);renderCategories();toast('Category deleted');
+}
+
+/* ─── PRODUCTS ─── */
+function renderProducts(){
+  const products=DX.products();
+  document.getElementById('productsList').innerHTML=products.map(p=>`
+    <div class="data-item">
+      <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></div>
+      <div class="data-item-info"><h4>${esc(p.name)}</h4><p>${esc(p.category)} · ${(p.tags||[]).join(', ')} · ${(p.specs||[]).length} specs · ${(p.applications||[]).length} apps${p.datasheetUrl?' · Datasheet ✓':''}${p.manualUrl?' · Manual ✓':''}</p></div>
+      <div class="data-item-actions">
+        <button class="act-btn act-edit" onclick="openModal('product','${p.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="act-btn act-del" onclick="deleteProduct('${p.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+      </div>
+    </div>`).join('')+`<button class="btn-add" onclick="openModal('product')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Product</button>`;
+  updateStats();
+}
+function saveProduct(){
+  const name=document.getElementById('prodName').value.trim();
+  const category=document.getElementById('prodCategory').value.trim();
+  const desc=document.getElementById('prodDesc').value.trim();
+  const brief=document.getElementById('prodBrief').value.trim();
+  const tags=document.getElementById('prodTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const specsRaw=document.getElementById('prodSpecs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const specs=specsRaw.map(s=>{const parts=s.split('|');return{label:(parts[0]||'').trim(),value:(parts[1]||'').trim()}}).filter(s=>s.label);
+  const applications=document.getElementById('prodApps').value.split('\n').map(a=>a.trim()).filter(Boolean).map(line=>{const parts=line.split('|');return{name:(parts[0]||'').trim(),image:(parts[1]||'').trim()}}).filter(a=>a.name);
+  const heroImageUrl=document.getElementById('prodHeroImage').value.trim();
+  const showcaseImageUrl=document.getElementById('prodShowcaseImage').value.trim();
+  const datasheetUrl=document.getElementById('prodDatasheet').value.trim();
+  const manualUrl=document.getElementById('prodManual').value.trim();
+  if(!name){toast('Please enter a product name');return}
+  let products=DX.products();
+  if(editingId){const p=products.find(x=>x.id===editingId);if(p)Object.assign(p,{name,category,desc,brief,tags,specs,applications,heroImageUrl,showcaseImageUrl,datasheetUrl,manualUrl})}
+  else products.push({id:'p'+Date.now(),name,category,desc,brief,tags,specs,applications,heroImageUrl,showcaseImageUrl,datasheetUrl,manualUrl});
+  DX.saveProducts(products);renderProducts();closeModal('product');
+  toast(editingId?'Product updated':'Product added');
+}
+function deleteProduct(id){if(!confirm('Delete this product?'))return;let p=DX.products().filter(x=>x.id!==id);DX.saveProducts(p);renderProducts();toast('Product deleted')}
+
+/* ─── SERVICES ─── */
+function renderServices(){
+  const svcs=DX.services();
+  document.getElementById('servicesList').innerHTML=svcs.map(s=>`
+    <div class="data-item">
+      <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+      <div class="data-item-info"><h4>${esc(s.name)} <span style="font-family:var(--font-mono);font-size:.72rem;color:var(--gray-400);font-weight:400;margin-left:8px">${esc(s.id)}</span></h4><p>${esc(s.tagline||'—')} · ${(s.features||[]).length} features · ${(s.process||[]).length} steps · ${(s.stats||[]).length} stats</p></div>
+      <div class="data-item-actions">
+        <button class="act-btn act-edit" onclick="openModal('service','${s.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="act-btn act-del" onclick="deleteService('${s.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+      </div>
+    </div>`).join('')+`<button class="btn-add" onclick="openModal('service')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Service</button>`;
+  updateStats();
+}
+
+function saveService(){
+  const id=document.getElementById('svcId').value.trim();
+  const name=document.getElementById('svcName').value.trim();
+  const icon=document.getElementById('svcIcon').value.trim();
+  const tagline=document.getElementById('svcTagline').value.trim();
+  const brief=document.getElementById('svcBrief').value.trim();
+  const features=document.getElementById('svcFeatures').value.split('\n').map(f=>f.trim()).filter(Boolean);
+  const processRaw=document.getElementById('svcProcess').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const process=processRaw.map(l=>{const parts=l.split('|');return{step:(parts[0]||'').trim(),desc:(parts[1]||'').trim()}}).filter(p=>p.step);
+  const processImageUrl=document.getElementById('svcProcessImage').value.trim();
+  const statsRaw=document.getElementById('svcStats').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const stats=statsRaw.map(l=>{const parts=l.split('|');return{value:(parts[0]||'').trim(),label:(parts[1]||'').trim()}}).filter(s=>s.value);
+  if(!id){toast('Service ID is required');return}
+  if(!name){toast('Service name is required');return}
+  if(!/^[A-Za-z0-9_-]+$/.test(id)){toast('Service ID can only contain letters, numbers, hyphens, and underscores');return}
+  let svcs=DX.services();
+  if(editingId){
+    const s=svcs.find(x=>x.id===editingId);
+    if(s)Object.assign(s,{name,icon,tagline,brief,features,process,processImageUrl,stats});
+  }else{
+    if(svcs.find(s=>s.id===id)){toast('A service with that ID already exists');return}
+    svcs.push({id,name,icon,tagline,brief,features,process,processImageUrl,stats});
+  }
+  DX.saveServices(svcs);renderServices();closeModal('service');
+  toast(editingId?'Service updated':'Service added');
+}
+
+function deleteService(id){if(!confirm('Delete this service?'))return;let s=DX.services().filter(x=>x.id!==id);DX.saveServices(s);renderServices();toast('Service deleted')}
+
+/* ─── CLIENTS ─── */
+function renderClients(){
+  const clients=DX.clients();
+  document.getElementById('clientsList').innerHTML=clients.map(c=>`
+    <div class="data-item">
+      <div class="client-item"><img src="${esc(c.logo)}" alt="${esc(c.name)}"></div>
+      <div class="data-item-info"><h4>${esc(c.name)}</h4><p>${esc(c.logo).substring(0,50)}…</p></div>
+      <div class="data-item-actions">
+        <button class="act-btn act-edit" onclick="openModal('client','${c.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="act-btn act-del" onclick="deleteClient('${c.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+      </div>
+    </div>`).join('')+`<button class="btn-add" onclick="openModal('client')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Client</button>`;
+  updateStats();
+}
+function saveClient(){
+  const name=document.getElementById('clientName').value.trim();
+  const logo=document.getElementById('clientLogo').value.trim();
+  if(!name){toast('Please enter a client name');return}
+  let clients=DX.clients();
+  if(editingId){const c=clients.find(x=>x.id===editingId);if(c)Object.assign(c,{name,logo})}
+  else clients.push({id:'c'+Date.now(),name,logo});
+  DX.saveClients(clients);renderClients();closeModal('client');
+  toast(editingId?'Client updated':'Client added');
+}
+function deleteClient(id){if(!confirm('Delete this client?'))return;let c=DX.clients().filter(x=>x.id!==id);DX.saveClients(c);renderClients();toast('Client deleted')}
+
+/* ─── CASES ─── */
+function renderCases(){
+  const cases=DX.cases();
+  document.getElementById('casesList').innerHTML=cases.map(c=>`
+    <div class="data-item">
+      <div class="data-item-icon cyan"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <div class="data-item-info"><h4>${esc(c.title)}</h4><p>${esc(c.industry)} · ${(c.results||[]).map(r=>r.value+' '+r.label).join(', ')}</p></div>
+      <div class="data-item-actions">
+        <button class="act-btn act-edit" onclick="openModal('case','${c.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="act-btn act-del" onclick="deleteCase('${c.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+      </div>
+    </div>`).join('')+`<button class="btn-add" onclick="openModal('case')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Case Study</button>`;
+  updateStats();
+}
+function saveCase(){
+  const title=document.getElementById('caseTitle').value.trim();
+  const industry=document.getElementById('caseIndustry').value.trim();
+  const challenge=document.getElementById('caseChallenge').value.trim();
+  const solution=document.getElementById('caseSolution').value.trim();
+  const resultsRaw=document.getElementById('caseResults').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const results=resultsRaw.map(r=>{const p=r.split('|');return{value:p[0]?.trim()||'',label:p[1]?.trim()||''}}).filter(r=>r.value);
+  if(!title){toast('Please enter a title');return}
+  let cases=DX.cases();
+  if(editingId){const c=cases.find(x=>x.id===editingId);if(c)Object.assign(c,{title,industry,challenge,solution,results})}
+  else cases.push({id:'cs'+Date.now(),title,industry,challenge,solution,results});
+  DX.saveCases(cases);renderCases();closeModal('case');
+  toast(editingId?'Case study updated':'Case study added');
+}
+function deleteCase(id){if(!confirm('Delete this case study?'))return;let c=DX.cases().filter(x=>x.id!==id);DX.saveCases(c);renderCases();toast('Case study deleted')}
+
+/* ─── STATS ─── */
+async function updateStats(){
+  try {
+    const token = localStorage.getItem('token');
+    const res = await fetch('/api/dashboard/stats/', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const json = await res.json();
+    if(json.status === 'success') {
+      const s = json.data;
+      if(document.getElementById('statHero')) document.getElementById('statHero').textContent = s.hero_count;
+      if(document.getElementById('statCategories')) document.getElementById('statCategories').textContent = s.category_count;
+      if(document.getElementById('statProducts')) document.getElementById('statProducts').textContent = s.product_count;
+      if(document.getElementById('statServices')) document.getElementById('statServices').textContent = s.service_count;
+      if(document.getElementById('statClients')) document.getElementById('statClients').textContent = s.client_count;
+      if(document.getElementById('statCases')) document.getElementById('statCases').textContent = s.case_study_count;
+    }
+  } catch(e) { console.error('Error updating stats:', e); }
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  window.location.href = '/login/';
+}
+
+/* ─── RESET ─── */
+function resetAll(){
+  if(!confirm('Reset ALL content to defaults? This cannot be undone.'))return;
+  DX.resetAll();renderCategories();renderProducts();renderServices();renderClients();renderCases();updateStats();
+  toast('All data reset to defaults');
+}
+
+
+{% block scripts %}{% endblock %}
+</script>
+</body>
+</html>

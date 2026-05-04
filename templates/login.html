@@ -1,0 +1,280 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — DRIVIONIX</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Playfair+Display:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    /* CSS from base.html */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --navy: #0a1629;
+      --navy-mid: #0E1F3D;
+      --navy-light: #132D54;
+      --teal: #1B8DCC;
+      --teal-light: #1EAFE6;
+      --teal-glow: rgba(27, 141, 204, .12);
+      --teal-deep: #0E6AB3;
+      --white: #F8FAFC;
+      --off-white: #EEF2F7;
+      --gray-50: #F5F7FA;
+      --gray-100: #DDE3EB;
+      --gray-200: #C1CAD6;
+      --gray-400: #8295A8;
+      --gray-600: #516578;
+      --text-primary: #0A1628;
+      --text-secondary: #516578;
+      --red: #DC3545;
+      --red-bg: rgba(220, 53, 69, .08);
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body: 'DM Sans', 'Segoe UI', sans-serif;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 3px rgba(10, 22, 40, .06);
+      --shadow-md: 0 4px 16px rgba(10, 22, 40, .08);
+      --shadow-lg: 0 8px 32px rgba(10, 22, 40, .12);
+      --transition: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    html {
+      font-size: 15px
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text-primary);
+      background: #f5f7fa;
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden
+    }
+
+    .auth-container {
+      background: #0a1629;
+      border: none;
+      border-radius: var(--radius-lg);
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 40px rgba(10, 22, 41, 0.2);
+      color: #ffffff;
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .auth-logo h2 {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .field {
+      margin-bottom: 20px
+    }
+
+    .field label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 700;
+      color: #EEF2F7;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 6px
+    }
+
+    .field input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius);
+      font-size: .95rem;
+      transition: all .3s;
+      outline: none;
+      background: #fff;
+      color: var(--text-primary)
+    }
+
+    .field input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px var(--teal-glow)
+    }
+
+    .btn {
+      display: inline-flex;
+      width: 100%;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: .95rem;
+      transition: all .3s var(--transition);
+      border: none;
+      cursor: pointer
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #fff
+    }
+
+    .btn-primary:hover {
+      background: var(--teal-light);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(27, 141, 204, .25)
+    }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: .9rem;
+      color: #DDE3EB;
+    }
+
+    .auth-footer a {
+      color: var(--teal);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .auth-footer a:hover {
+      text-decoration: underline;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 28px;
+      border-radius: var(--radius-lg);
+      font-size: .9rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      z-index: 300;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: all .4s var(--transition);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0)
+    }
+
+    .toast svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--teal-light);
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="auth-container">
+    <div class="auth-logo">
+      <img src="{% static 'logo.png' %}" alt="DRIVIONIX" style="height: 40px; margin-bottom: 12px; object-fit: contain;">
+      <p style="color:#DDE3EB;font-size:0.9rem;margin-top:8px;">Sign in to your account</p>
+    </div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="admin@drivionix.com" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="/register/">Register here</a>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><svg viewBox="0 0 24 24">
+      <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+      <polyline points="22 4 12 14.01 9 11.01" />
+    </svg><span id="toastMsg"></span></div>
+
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem('token')) {
+      window.location.href = '/dashboard/';
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const password_b64 = btoa(password);
+        const token = btoa(`${email}:${password_b64}`);
+
+        const response = await fetch('/users/auth/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Authenticate ${token}`
+          },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+        if (response.ok && data.status === 'success') {
+          localStorage.setItem('token', data.token);
+          toast('Login successful! Redirecting...');
+          setTimeout(() => {
+            window.location.href = '/dashboard/';
+          }, 1000);
+        } else {
+          toast(data.msg || 'Login failed');
+        }
+      } catch (err) {
+        toast('An error occurred during login');
+      }
+    });
+  </script>
+
+</body>
+
+</html>

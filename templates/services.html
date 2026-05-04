@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% block title %}Services{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+        <h2>Services</h2>
+        <button class="btn btn-primary" onclick="openModal('service')">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Service
+        </button>
+      </div>
+      <p class="panel-desc">Manage services displayed on the homepage and individual service detail pages. Each service has features, a process timeline, and key stats.</p>
+      <div id="servicesList"></div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="modalService">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalServiceTitle">Add Service</h3>
+      <button class="modal-close" onclick="closeModal('service')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Service ID (unique, no spaces — e.g. "embedded-design")</label><input type="text" id="svcId" placeholder="embedded-design"><div class="hint">Used in the URL: service.html?id=embedded-design</div></div>
+      <div class="field"><label>Service Name</label><input type="text" id="svcName" placeholder="Embedded System Design"></div>
+      <div class="field"><label>Category</label><select id="svcCategory"><option value="">Select Category</option></select></div>
+      <div class="field"><label>Icon Key</label><input type="text" id="svcIcon" placeholder="monitor, tool, code, shield, settings, or zap"><div class="hint">Available icons: monitor, tool, code, shield, settings, zap</div></div>
+      <div class="field"><label>Tagline (short headline)</label><input type="text" id="svcTagline" placeholder="From concept to production-ready hardware"></div>
+      <div class="field"><label>Brief Description</label><textarea id="svcBrief" rows="3" placeholder="Full service description shown on the service detail page"></textarea></div>
+      <div class="field"><label>Features (one per line)</label><textarea id="svcFeatures" rows="5" placeholder="e.g. Microcontroller & SoC architecture&#10;Sensor integration&#10;Multi-layer PCB design"></textarea><div class="hint">Each line becomes a feature bullet on the service page.</div></div>
+      <div class="field"><label>Process Steps (one per line, format: Step Title | Description)</label><textarea id="svcProcess" rows="5" placeholder="e.g. Requirements Analysis | We study your application constraints&#10;Architecture Design | Block diagrams and component selection"></textarea><div class="hint">Each line: Step Title | Description. Shown as a vertical timeline.</div></div>
+      <div class="field"><label>Process Image URL</label><input type="text" id="svcProcessImage" placeholder="e.g. manufacturing-process.jpg"><div class="hint">Shown alongside the process timeline on the service detail page. Best: portrait aspect ratio (4:5).</div></div>
+      <div class="field"><label>Stats (one per line, format: Value | Label)</label><textarea id="svcStats" rows="3" placeholder="e.g. 200+ | Designs Completed&#10;<8 Weeks | Typical Turnaround"></textarea><div class="hint">Each line: Value | Label. Shown as hero stats.</div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('service')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveService()">Save Service</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+window.servicesData = [];
+window.categoriesData = [];
+
+async function fetchCategories() {
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/category/read_category/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            window.categoriesData = json.data;
+            const select = document.getElementById('svcCategory');
+            select.innerHTML = '<option value="">Select Category</option>' + 
+                window.categoriesData.map(c => `<option value="${c.id}">${esc(c.category_name)}</option>`).join('');
+        }
+    } catch(e) { console.error('Error fetching categories'); }
+}
+
+async function renderServices() {
+    try {
+        const token = localStorage.getItem('token');
+        if(!token) {
+            toast('Please login first');
+            window.location.href = '/login/';
+            return;
+        }
+
+        await fetchCategories();
+
+        const res = await fetch('/service/read_services/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        
+        if (json.status === 'success') {
+            window.servicesData = json.data;
+            document.getElementById('servicesList').innerHTML = window.servicesData.map(s => `
+                <div class="data-item">
+                  <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+                  <div class="data-item-info"><h4>${esc(s.service_name)} <span style="font-family:var(--font-mono);font-size:.72rem;color:var(--gray-400);font-weight:400;margin-left:8px">${esc(s.service_id)}</span></h4><p>${esc(s.category_name||'Unknown Category')} · ${esc(s.short_description||'—')} ${s.icon?' · Icon ✓':''} ${s.image?' · Image ✓':''}</p></div>
+                  <div class="data-item-actions">
+                    <button class="act-btn act-edit" onclick="openModal('service','${s.service_id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                    <button class="act-btn act-del" onclick="deleteService('${s.service_id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+                  </div>
+                </div>
+            `).join('')+`<button class="btn-add" onclick="openModal('service')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Service</button>`;
+        } else {
+            toast(json.message || 'Failed to load services');
+        }
+    } catch(e) { toast('Error loading services'); }
+}
+
+async function saveService() {
+  const service_id = document.getElementById('svcId').value.trim();
+  const service_name = document.getElementById('svcName').value.trim();
+  const category_id = document.getElementById('svcCategory').value;
+  const icon_url = document.getElementById('svcIcon').value.trim();
+  const short_description = document.getElementById('svcTagline').value.trim() || document.getElementById('svcBrief').value.trim();
+  const description = document.getElementById('svcBrief').value.trim();
+  const image_url = document.getElementById('svcProcessImage').value.trim();
+  
+  if(!service_id){toast('Service ID is required');return}
+  if(!service_name){toast('Service name is required');return}
+  if(!category_id){toast('Category is required');return}
+  
+  const token = localStorage.getItem('token');
+  const payload = {
+      service_id,
+      service_name,
+      category_id,
+      short_description,
+      description,
+      icon_url,
+      image_url,
+      is_active: true
+  };
+
+  const url = editingId ? `/service/update_services/${editingId}/` : '/service/create_services/';
+  const method = editingId ? 'PUT' : 'POST';
+
+  try {
+      const res = await fetch(url, {
+          method: method,
+          headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if(json.status === 'success') {
+          toast(editingId ? 'Service updated' : 'Service added');
+          closeModal('service');
+          renderServices();
+      } else {
+          toast(json.message || 'Error saving service');
+      }
+  } catch(e) {
+      toast('Network error saving service');
+  }
+}
+
+async function deleteService(id) {
+    if(!confirm('Delete this service?')) return;
+    const token = localStorage.getItem('token');
+    try {
+        const res = await fetch(`/service/delete_services/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            toast('Service deleted');
+            renderServices();
+        } else {
+            toast(json.message || 'Error deleting service');
+        }
+    } catch(e) {
+        toast('Network error deleting service');
+    }
+}
+
+const _origOpenModal = openModal;
+openModal = function(type, id) {
+  if(type !== 'service') {
+      return _origOpenModal(type, id);
+  }
+  
+  editingId=id||null;
+  const overlay=document.getElementById('modalService');
+  const titleEl=document.getElementById('modalServiceTitle');
+  if(titleEl)titleEl.textContent=id?'Edit Service':'Add Service';
+  
+  if(id) {
+    const s = window.servicesData.find(x => x.service_id === id);
+    if(s){
+      document.getElementById('svcId').value=s.service_id;
+      document.getElementById('svcId').disabled=true;
+      document.getElementById('svcName').value=s.service_name;
+      document.getElementById('svcCategory').value=s.category_id;
+      document.getElementById('svcIcon').value=s.icon||'';
+      document.getElementById('svcTagline').value=s.short_description||'';
+      document.getElementById('svcBrief').value=s.description||'';
+      document.getElementById('svcProcessImage').value=s.image||'';
+    }
+  } else {
+      document.getElementById('svcId').value='';
+      document.getElementById('svcId').disabled=false;
+      document.getElementById('svcName').value='';
+      document.getElementById('svcCategory').value='';
+      document.getElementById('svcIcon').value='';
+      document.getElementById('svcTagline').value='';
+      document.getElementById('svcBrief').value='';
+      document.getElementById('svcProcessImage').value='';
+  }
+  overlay.classList.add('open');
+}
+
+renderServices();
+{% endblock %}

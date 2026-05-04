@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Clients{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+        <h2>Clients</h2>
+        <button class="btn btn-primary" onclick="openModal('client')">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Client
+        </button>
+      </div>
+      <p class="panel-desc">Manage client logos displayed in the scrolling marquee on the homepage.</p>
+      <div id="clientsList"></div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="modalClient">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalClientTitle">Add Client</h3>
+      <button class="modal-close" onclick="closeModal('client')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Client Name</label><input type="text" id="clientName"></div>
+      <div class="field"><label>Logo URL</label><input type="text" id="clientLogo" placeholder="https://..."><div class="hint">Direct URL to the client's logo image</div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('client')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveClient()">Save Client</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+window.clientsData = [];
+
+async function renderClients() {
+    try {
+        const token = localStorage.getItem('token');
+        if(!token) {
+            toast('Please login first');
+            window.location.href = '/login/';
+            return;
+        }
+
+        const res = await fetch('/clients/read_client/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        
+        if (json.status === 'success') {
+            window.clientsData = json.data;
+            document.getElementById('clientsList').innerHTML = window.clientsData.map(c => `
+                <div class="data-item">
+                  <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+                  <div class="data-item-info"><h4>${esc(c.client_name)}</h4><p>${c.logo_url?'Logo attached':'No logo'}</p></div>
+                  <div class="data-item-actions">
+                    <button class="act-btn act-edit" onclick="openModal('client','${c.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                    <button class="act-btn act-del" onclick="deleteClient('${c.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+                  </div>
+                </div>
+            `).join('')+`<button class="btn-add" onclick="openModal('client')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Client</button>`;
+        } else {
+            toast(json.message || 'Failed to load clients');
+        }
+    } catch(e) { toast('Error loading clients'); }
+}
+
+async function saveClient() {
+  const client_name = document.getElementById('clientName').value.trim();
+  const logo_url = document.getElementById('clientLogo').value.trim();
+  
+  if(!client_name){toast('Client name is required');return}
+  
+  const token = localStorage.getItem('token');
+  const payload = {
+      client_name,
+      logo_url,
+      is_active: true
+  };
+
+  const url = editingId ? `/clients/update_client/${editingId}/` : '/clients/create_client/';
+  const method = editingId ? 'PUT' : 'POST';
+
+  try {
+      const res = await fetch(url, {
+          method: method,
+          headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if(json.status === 'success') {
+          toast(editingId ? 'Client updated' : 'Client added');
+          closeModal('client');
+          renderClients();
+      } else {
+          toast(json.message || 'Error saving client');
+      }
+  } catch(e) {
+      toast('Network error saving client');
+  }
+}
+
+async function deleteClient(id) {
+    if(!confirm('Delete this client?')) return;
+    const token = localStorage.getItem('token');
+    try {
+        const res = await fetch(`/clients/delete_client/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            toast('Client deleted');
+            renderClients();
+        } else {
+            toast(json.message || 'Error deleting client');
+        }
+    } catch(e) {
+        toast('Network error deleting client');
+    }
+}
+
+const _origOpenModal = openModal;
+openModal = function(type, id) {
+  if(type !== 'client') {
+      return _origOpenModal(type, id);
+  }
+  
+  editingId=id||null;
+  const overlay=document.getElementById('modalClient');
+  const titleEl=document.getElementById('modalClientTitle');
+  if(titleEl)titleEl.textContent=id?'Edit Client':'Add Client';
+  
+  if(id) {
+    const c = window.clientsData.find(x => x.id == id);
+    if(c){
+      document.getElementById('clientName').value=c.client_name;
+      document.getElementById('clientLogo').value=c.logo_url||'';
+    }
+  } else {
+      document.getElementById('clientName').value='';
+      document.getElementById('clientLogo').value='';
+  }
+  overlay.classList.add('open');
+}
+
+renderClients();
+{% endblock %}

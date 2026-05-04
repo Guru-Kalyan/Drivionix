@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% block title %}Categories{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+        <h2>Categories</h2>
+        <button class="btn btn-primary" onclick="openModal('category')">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Category
+        </button>
+      </div>
+      <p class="panel-desc">Manage product categories. Each category groups multiple models/variants. The <strong>Category ID</strong> is used to link products to a category — make it short and unique (e.g. "Telematics").</p>
+      <div id="categoriesList"></div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="modalCategory">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalCategoryTitle">Add Category</h3>
+      <button class="modal-close" onclick="closeModal('category')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Category ID (unique, no spaces — e.g. "Telematics")</label><input type="text" id="catId" placeholder="Telematics"><div class="hint">Used to link products to this category. Must match the Category field exactly in product models.</div></div>
+      <div class="field"><label>Category Name</label><input type="text" id="catName" placeholder="Telematics & Tracking"></div>
+      <div class="field"><label>Tagline (short headline)</label><input type="text" id="catTagline" placeholder="Real-time intelligence for assets on the move"></div>
+      <div class="field"><label>Description</label><textarea id="catDesc" rows="3" placeholder="Full category description shown on the products page and category page"></textarea></div>
+      <div class="field"><label>Card Image URL (shown in category cards)</label><input type="text" id="catImage" placeholder="e.g. telematics-card.jpg"><div class="hint">Square image shown in the category card on Home and Products pages.</div></div>
+      <div class="field"><label>Hero Image URL (shown in category hero frame)</label><input type="text" id="catHeroImage" placeholder="e.g. telematics-hero.png"><div class="hint">Large product render shown at the top of the category detail page. Best: 1:1 aspect ratio.</div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('category')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Save Category</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+window.categoriesData = [];
+
+async function renderCategories() {
+    try {
+        const token = localStorage.getItem('token');
+        if(!token) {
+            toast('Please login first');
+            window.location.href = '/login/';
+            return;
+        }
+
+        const res = await fetch('/category/read_category/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        
+        if (json.status === 'success') {
+            window.categoriesData = json.data;
+            document.getElementById('categoriesList').innerHTML = window.categoriesData.map(c => `
+                <div class="data-item">
+                  <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+                  <div class="data-item-info"><h4>${esc(c.category_name)} <span style="font-family:var(--font-mono);font-size:.72rem;color:var(--gray-400);font-weight:400;margin-left:8px">${esc(c.category_id)}</span></h4><p>${esc(c.tagline||'—')} ${c.card_image?' · Image ✓':''}${c.hero_image?' · Hero ✓':''}</p></div>
+                  <div class="data-item-actions">
+                    <button class="act-btn act-edit" onclick="openModal('category','${c.category_id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                    <button class="act-btn act-del" onclick="deleteCategory('${c.category_id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+                  </div>
+                </div>
+            `).join('')+`<button class="btn-add" onclick="openModal('category')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Category</button>`;
+        } else {
+            toast(json.message || 'Failed to load categories');
+        }
+    } catch(e) { toast('Error loading categories'); }
+}
+
+async function saveCategory() {
+  const category_id = document.getElementById('catId').value.trim();
+  const category_name = document.getElementById('catName').value.trim();
+  const tagline = document.getElementById('catTagline').value.trim();
+  const description = document.getElementById('catDesc').value.trim();
+  const card_image_url = document.getElementById('catImage').value.trim();
+  const hero_image_url = document.getElementById('catHeroImage').value.trim();
+  
+  if(!category_id){toast('Category ID is required');return}
+  if(!category_name){toast('Category name is required');return}
+  if(!/^[A-Za-z0-9_-]+$/.test(category_id)){toast('Category ID can only contain letters, numbers, hyphens, and underscores');return}
+  
+  const token = localStorage.getItem('token');
+  const payload = {
+      category_id,
+      category_name,
+      tagline,
+      description,
+      is_active: true
+  };
+  
+  if(editingId) {
+      if (card_image_url) payload.card_image = card_image_url;
+      if (hero_image_url) payload.hero_image = hero_image_url;
+  } else {
+      payload.card_image_url = card_image_url;
+      payload.hero_image_url = hero_image_url;
+  }
+
+  const url = editingId ? `/category/update_category/${editingId}/` : '/category/create_category/';
+  const method = editingId ? 'PUT' : 'POST';
+
+  try {
+      const res = await fetch(url, {
+          method: method,
+          headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if(json.status === 'success') {
+          toast(editingId ? 'Category updated' : 'Category added');
+          closeModal('category');
+          renderCategories();
+      } else {
+          toast(json.message || 'Error saving category');
+      }
+  } catch(e) {
+      toast('Network error saving category');
+  }
+}
+
+async function deleteCategory(id) {
+    if(!confirm('Delete this category?')) return;
+    const token = localStorage.getItem('token');
+    try {
+        const res = await fetch(`/category/delete_category/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            toast('Category deleted');
+            renderCategories();
+        } else {
+            toast(json.message || 'Error deleting category');
+        }
+    } catch(e) {
+        toast('Network error deleting category');
+    }
+}
+
+// Override openModal for category to read from window.categoriesData
+const _origOpenModal = openModal;
+openModal = function(type, id) {
+  if(type !== 'category') {
+      return _origOpenModal(type, id);
+  }
+  
+  editingId=id||null;
+  const overlay=document.getElementById('modalCategory');
+  const titleEl=document.getElementById('modalCategoryTitle');
+  if(titleEl)titleEl.textContent=id?'Edit Category':'Add Category';
+  
+  if(id) {
+    const c = window.categoriesData.find(x => x.category_id === id);
+    if(c){
+      document.getElementById('catId').value=c.category_id;
+      document.getElementById('catId').disabled=true;
+      document.getElementById('catName').value=c.category_name;
+      document.getElementById('catTagline').value=c.tagline||'';
+      document.getElementById('catDesc').value=c.description||'';
+      document.getElementById('catImage').value=c.card_image||'';
+      document.getElementById('catHeroImage').value=c.hero_image||'';
+    }
+  } else {
+    document.getElementById('catId').value='';
+    document.getElementById('catId').disabled=false;
+    document.getElementById('catName').value='';
+    document.getElementById('catTagline').value='';
+    document.getElementById('catDesc').value='';
+    document.getElementById('catImage').value='';
+    document.getElementById('catHeroImage').value='';
+  }
+  overlay.classList.add('open');
+}
+
+renderCategories();
+{% endblock %}

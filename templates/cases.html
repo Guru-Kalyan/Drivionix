@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block title %}Case Studies{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+        <h2>Case Studies</h2>
+        <button class="btn btn-primary" onclick="openModal('case')">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Case Study
+        </button>
+      </div>
+      <p class="panel-desc">Manage impact stories shown on the homepage. Each case includes challenge, solution, and result metrics.</p>
+      <div id="casesList"></div>
+    </div>
+
+  </div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="modalCase">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalCaseTitle">Add Case Study</h3>
+      <button class="modal-close" onclick="closeModal('case')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Title</label><input type="text" id="caseTitle" placeholder="e.g. Fleet Intelligence for 500+ Vehicles"></div>
+      <div class="field"><label>Industry</label><input type="text" id="caseIndustry" placeholder="e.g. Logistics, Energy, Manufacturing"></div>
+      <div class="field"><label>Challenge</label><textarea id="caseChallenge" rows="3" placeholder="What problem did the client face?"></textarea></div>
+      <div class="field"><label>Solution</label><textarea id="caseSolution" rows="3" placeholder="How did Drivionix solve it?"></textarea></div>
+      <div class="field"><label>Result Metrics</label><input type="text" id="caseResults" placeholder="e.g. 40%|Cost Saved, 99.8%|Uptime, 500+|Vehicles"><div class="hint">Comma separated, format: value|label</div></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('case')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCase()">Save Case Study</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+window.casesData = [];
+
+async function renderCases() {
+    try {
+        const token = localStorage.getItem('token');
+        if(!token) {
+            toast('Please login first');
+            window.location.href = '/login/';
+            return;
+        }
+
+        const res = await fetch('/case_study/read_case_study/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        
+        if (json.status === 'success') {
+            window.casesData = json.data;
+            document.getElementById('casesList').innerHTML = window.casesData.map(c => `
+                <div class="data-item">
+                  <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+                  <div class="data-item-info"><h4>${esc(c.title)}</h4><p>${esc(c.industry)}</p></div>
+                  <div class="data-item-actions">
+                    <button class="act-btn act-edit" onclick="openModal('case','${c.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                    <button class="act-btn act-del" onclick="deleteCase('${c.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+                  </div>
+                </div>
+            `).join('')+`<button class="btn-add" onclick="openModal('case')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Case Study</button>`;
+        } else {
+            toast(json.message || 'Failed to load case studies');
+        }
+    } catch(e) { toast('Error loading case studies'); }
+}
+
+async function saveCase() {
+  const title = document.getElementById('caseTitle').value.trim();
+  const industry = document.getElementById('caseIndustry').value.trim();
+  const challenge = document.getElementById('caseChallenge').value.trim();
+  const solution = document.getElementById('caseSolution').value.trim();
+  const result_metrics = document.getElementById('caseResults').value.trim();
+  
+  if(!title || !industry || !challenge || !solution){
+      toast('Title, Industry, Challenge, and Solution are required');
+      return;
+  }
+  
+  const token = localStorage.getItem('token');
+  const payload = {
+      title,
+      industry,
+      challenge,
+      solution,
+      result_metrics,
+      is_active: true
+  };
+
+  const url = editingId ? `/case_study/update_case_study/${editingId}/` : '/case_study/create_case_study/';
+  const method = editingId ? 'PUT' : 'POST';
+
+  try {
+      const res = await fetch(url, {
+          method: method,
+          headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if(json.status === 'success') {
+          toast(editingId ? 'Case Study updated' : 'Case Study added');
+          closeModal('case');
+          renderCases();
+      } else {
+          toast(json.message || 'Error saving case study');
+      }
+  } catch(e) {
+      toast('Network error saving case study');
+  }
+}
+
+async function deleteCase(id) {
+    if(!confirm('Delete this case study?')) return;
+    const token = localStorage.getItem('token');
+    try {
+        const res = await fetch(`/case_study/delete_case_study/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            toast('Case Study deleted');
+            renderCases();
+        } else {
+            toast(json.message || 'Error deleting case study');
+        }
+    } catch(e) {
+        toast('Network error deleting case study');
+    }
+}
+
+const _origOpenModal = openModal;
+openModal = function(type, id) {
+  if(type !== 'case') {
+      return _origOpenModal(type, id);
+  }
+  
+  editingId=id||null;
+  const overlay=document.getElementById('modalCase');
+  const titleEl=document.getElementById('modalCaseTitle');
+  if(titleEl)titleEl.textContent=id?'Edit Case Study':'Add Case Study';
+  
+  if(id) {
+    const c = window.casesData.find(x => x.id == id);
+    if(c){
+      document.getElementById('caseTitle').value=c.title;
+      document.getElementById('caseIndustry').value=c.industry;
+      document.getElementById('caseChallenge').value=c.challenge;
+      document.getElementById('caseSolution').value=c.solution;
+      document.getElementById('caseResults').value=c.result_metrics||'';
+    }
+  } else {
+      document.getElementById('caseTitle').value='';
+      document.getElementById('caseIndustry').value='';
+      document.getElementById('caseChallenge').value='';
+      document.getElementById('caseSolution').value='';
+      document.getElementById('caseResults').value='';
+  }
+  overlay.classList.add('open');
+}
+
+renderCases();
+{% endblock %}

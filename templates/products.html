@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+{% block title %}Product Models{% endblock %}
+
+{% block content %}
+<div class="panel-header">
+        <h2>Product Models</h2>
+        <button class="btn btn-primary" onclick="openModal('product')">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Model
+        </button>
+      </div>
+      <p class="panel-desc">Each model belongs to a category via its <strong>Category</strong> field (match the Category ID exactly, e.g. "Telematics"). Models appear on the category page for their assigned category.</p>
+      <div id="productsList"></div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal-overlay" id="modalProduct">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalProductTitle">Add Product</h3>
+      <button class="modal-close" onclick="closeModal('product')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Product Name</label><input type="text" id="prodName"></div>
+      <div class="field"><label>Category</label><select id="prodCategory"><option value="">Select Category</option></select></div>
+      <div class="field"><label>Short Description (card text)</label><textarea id="prodDesc" rows="2"></textarea></div>
+      <div class="field"><label>Product Brief (detail page intro)</label><textarea id="prodBrief" rows="3" placeholder="Detailed product overview for the product detail page"></textarea></div>
+      <div class="field"><label>Tags (comma separated)</label><input type="text" id="prodTags" placeholder="e.g. GNSS, LTE, Bluetooth"></div>
+      <div class="field"><label>Specifications (one per line, format: Label | Value)</label><textarea id="prodSpecs" rows="5" placeholder="e.g. GNSS | GPS/GLONASS/BeiDou&#10;Connectivity | 4G LTE Cat-1&#10;Operating Temp | -20°C to +70°C"></textarea><div class="hint">Each line: Label | Value. These appear in the specs table on the product detail page.</div></div>
+      <div class="field"><label>Applications (one per line, format: Name | Image URL)</label><textarea id="prodApps" rows="5" placeholder="e.g. Fleet management & vehicle tracking | fleet-tracking.jpg&#10;Cold chain logistics monitoring | cold-chain.jpg&#10;Driver behavior scoring | driver-behavior.jpg"></textarea><div class="hint">Each line: Application Name | Image URL. Leave image blank to use a default category image.</div></div>
+      <div class="field"><label>Hero Render Image URL (top banner, square)</label><input type="text" id="prodHeroImage" placeholder="e.g. telematics-hero.png"><div class="hint">Shown in the 3D render frame at the top of the product page. Best: transparent PNG, 1:1 aspect ratio.</div></div>
+      <div class="field"><label>Showcase Image URL (overview section, portrait)</label><input type="text" id="prodShowcaseImage" placeholder="e.g. telematics-showcase.png"><div class="hint">Shown in the large showcase frame alongside the product overview. Best: transparent PNG, 4:5 portrait aspect ratio.</div></div>
+      <div class="field"><label>Datasheet URL</label><input type="text" id="prodDatasheet" placeholder="https://... (optional, gated download)"><div class="hint">Leave empty if not available. Users must submit email to download.</div></div>
+      <div class="field"><label>User Manual URL</label><input type="text" id="prodManual" placeholder="https://... (optional, gated download)"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('product')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+window.productsData = [];
+window.categoriesData = [];
+
+async function fetchCategories() {
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/category/read_category/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            window.categoriesData = json.data;
+            const select = document.getElementById('prodCategory');
+            select.innerHTML = '<option value="">Select Category</option>' + 
+                window.categoriesData.map(c => `<option value="${c.id}">${esc(c.category_name)}</option>`).join('');
+        }
+    } catch(e) { console.error('Error fetching categories'); }
+}
+
+async function renderProducts() {
+    try {
+        const token = localStorage.getItem('token');
+        if(!token) {
+            toast('Please login first');
+            window.location.href = '/login/';
+            return;
+        }
+
+        await fetchCategories();
+
+        const res = await fetch('/product/read_product/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        
+        if (json.status === 'success') {
+            window.productsData = json.data;
+            document.getElementById('productsList').innerHTML = window.productsData.map(p => `
+                <div class="data-item">
+                  <div class="data-item-icon blue"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></div>
+                  <div class="data-item-info"><h4>${esc(p.product_name)}</h4><p>${esc(p.category_name||'Unknown Category')} · ${(p.tags||'')} · ${(p.specifications||[]).length} specs · ${(p.applications||[]).length} apps${p.datasheet_url?' · Datasheet ✓':''}${p.user_manual_url?' · Manual ✓':''}</p></div>
+                  <div class="data-item-actions">
+                    <button class="act-btn act-edit" onclick="openModal('product','${p.id}')"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                    <button class="act-btn act-del" onclick="deleteProduct('${p.id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+                  </div>
+                </div>
+            `).join('')+`<button class="btn-add" onclick="openModal('product')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Product</button>`;
+        } else {
+            toast(json.message || 'Failed to load products');
+        }
+    } catch(e) { toast('Error loading products'); }
+}
+
+async function saveProduct() {
+  const product_name = document.getElementById('prodName').value.trim();
+  const category_id = document.getElementById('prodCategory').value;
+  const short_description = document.getElementById('prodDesc').value.trim();
+  const product_brief = document.getElementById('prodBrief').value.trim();
+  const tags = document.getElementById('prodTags').value.trim();
+  
+  const specsRaw = document.getElementById('prodSpecs').value.split('\\n').map(s=>s.trim()).filter(Boolean);
+  const specifications = specsRaw.map(s => {
+      const parts = s.split('|');
+      return { label: (parts[0]||'').trim(), value: (parts[1]||'').trim() };
+  }).filter(s => s.label);
+
+  const appsRaw = document.getElementById('prodApps').value.split('\\n').map(a=>a.trim()).filter(Boolean);
+  const applications = appsRaw.map(line => {
+      const parts = line.split('|');
+      return { name: (parts[0]||'').trim(), image_url: (parts[1]||'').trim() };
+  }).filter(a => a.name);
+
+  const hero_image_url = document.getElementById('prodHeroImage').value.trim();
+  const showcase_image_url = document.getElementById('prodShowcaseImage').value.trim();
+  const datasheet_url = document.getElementById('prodDatasheet').value.trim();
+  const user_manual_url = document.getElementById('prodManual').value.trim();
+  
+  if(!product_name){toast('Product name is required');return}
+  if(!category_id){toast('Category is required');return}
+  
+  const token = localStorage.getItem('token');
+  const payload = {
+      product_name,
+      category_id,
+      short_description,
+      product_brief,
+      tags,
+      specifications,
+      applications,
+      hero_image_url,
+      showcase_image_url,
+      datasheet_url,
+      user_manual_url,
+      is_active: true
+  };
+
+  const url = editingId ? `/product/update_product/${editingId}/` : '/product/create_product/';
+  const method = editingId ? 'PUT' : 'POST';
+
+  try {
+      const res = await fetch(url, {
+          method: method,
+          headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if(json.status === 'success') {
+          toast(editingId ? 'Product updated' : 'Product added');
+          closeModal('product');
+          renderProducts();
+      } else {
+          toast(json.message || 'Error saving product');
+      }
+  } catch(e) {
+      toast('Network error saving product');
+  }
+}
+
+async function deleteProduct(id) {
+    if(!confirm('Delete this product?')) return;
+    const token = localStorage.getItem('token');
+    try {
+        const res = await fetch(`/product/delete_product/${id}/`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            toast('Product deleted');
+            renderProducts();
+        } else {
+            toast(json.message || 'Error deleting product');
+        }
+    } catch(e) {
+        toast('Network error deleting product');
+    }
+}
+
+const _origOpenModal = openModal;
+openModal = function(type, id) {
+  if(type !== 'product') {
+      return _origOpenModal(type, id);
+  }
+  
+  editingId=id||null;
+  const overlay=document.getElementById('modalProduct');
+  const titleEl=document.getElementById('modalProductTitle');
+  if(titleEl)titleEl.textContent=id?'Edit Product':'Add Product';
+  
+  if(id) {
+    const p = window.productsData.find(x => x.id == id);
+    if(p){
+      document.getElementById('prodName').value=p.product_name;
+      document.getElementById('prodCategory').value=p.category_id;
+      document.getElementById('prodDesc').value=p.short_description||'';
+      document.getElementById('prodBrief').value=p.product_brief||'';
+      document.getElementById('prodTags').value=p.tags||'';
+      
+      const specs = (p.specifications||[]).map(s => `${s.label} | ${s.value}`).join('\\n');
+      document.getElementById('prodSpecs').value=specs;
+      
+      const apps = (p.applications||[]).map(a => `${a.name} | ${a.image||''}`).join('\\n');
+      document.getElementById('prodApps').value=apps;
+      
+      document.getElementById('prodHeroImage').value=p.hero_image||'';
+      document.getElementById('prodShowcaseImage').value=p.showcase_image||'';
+      document.getElementById('prodDatasheet').value=p.datasheet_url||'';
+      document.getElementById('prodManual').value=p.user_manual_url||'';
+    }
+  } else {
+      document.getElementById('prodName').value='';
+      document.getElementById('prodCategory').value='';
+      document.getElementById('prodDesc').value='';
+      document.getElementById('prodBrief').value='';
+      document.getElementById('prodTags').value='';
+      document.getElementById('prodSpecs').value='';
+      document.getElementById('prodApps').value='';
+      document.getElementById('prodHeroImage').value='';
+      document.getElementById('prodShowcaseImage').value='';
+      document.getElementById('prodDatasheet').value='';
+      document.getElementById('prodManual').value='';
+  }
+  overlay.classList.add('open');
+}
+
+renderProducts();
+{% endblock %}

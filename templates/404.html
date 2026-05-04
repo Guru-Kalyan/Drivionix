@@ -1,0 +1,105 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>404 - Page Not Found</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            color: #333;
+        }
+
+        .container {
+            max-width: 500px;
+        }
+
+        .logo {
+            margin-bottom: 20px;
+        }
+
+        .logo img {
+            height: 40px;
+            opacity: 0.8;
+        }
+
+        .illustration {
+            width: 260px;
+            margin: 0 auto 20px;
+        }
+
+        h1 {
+            font-size: 80px;
+            margin: 0;
+            color: #2d6cdf;
+        }
+
+        h2 {
+            margin: 10px 0;
+            font-weight: 600;
+        }
+
+        p {
+            color: #777;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            background: #2d6cdf;
+            color: white;
+            text-decoration: none;
+            border-radius: 30px;
+            font-size: 14px;
+            transition: 0.3s ease;
+            box-shadow: 0 5px 15px rgba(45, 108, 223, 0.2);
+        }
+
+        .btn:hover {
+            background: #1b4fb3;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- Logo 
+        <div class="logo">
+            <a href="/">
+                <img src="{% static 'logo.png' %}" alt="Logo">
+            </a>
+        </div> -->
+
+        <!-- Cartoon Illustration -->
+        <!-- You can replace this image -->
+        <img src="{% static '404-cartoon.png' %}" class="illustration" alt="404 Illustration">
+
+        <!-- Text -->
+        <h1>404</h1>
+        <h2>Oops! Page Not Found</h2>
+
+        <p>
+            Looks like this page wandered off...<br>
+            Let’s get you back on track.
+        </p>
+
+        <!-- Button -->
+        <a href="/" class="btn">Go to Homepage</a>
+
+    </div>
+</body>
+
+</html>

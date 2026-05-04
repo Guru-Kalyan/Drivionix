@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Hero Section{% endblock %}
+
+{% block content %}
+<div class="panel-header"><h2>Hero Section</h2></div>
+      <p class="panel-desc">Edit the main hero banner content shown at the top of the homepage.</p>
+      <div class="card">
+        <div class="field">
+          <label>Badge Text</label>
+          <input type="text" id="heroBadge">
+          <div class="hint">Small label above the headline (e.g. "Embedded Systems & Industrial Electronics")</div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Headline (before accent)</label>
+            <input type="text" id="heroTitle">
+          </div>
+          <div class="field">
+            <label>Accent Text (highlighted)</label>
+            <input type="text" id="heroAccent">
+          </div>
+        </div>
+        <div class="field">
+          <label>Headline (after accent)</label>
+          <input type="text" id="heroTitleEnd">
+        </div>
+        <div class="field">
+          <label>Subtitle / Description</label>
+          <textarea id="heroSubtitle" rows="3"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="saveHero()">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save Changes
+        </button>
+      </div>
+{% endblock %}
+
+{% block scripts %}
+let currentHeroId = null;
+
+async function loadHeroForm() {
+    try {
+        const token = localStorage.getItem('token');
+        if(!token) return;
+        const res = await fetch('/hero/read_hero/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const json = await res.json();
+        if(json.status === 'success' && json.data.length > 0) {
+            const h = json.data[0];
+            currentHeroId = h.id;
+            document.getElementById('heroBadge').value = h.badge_text || '';
+            document.getElementById('heroTitle').value = h.headline_before_accent || '';
+            document.getElementById('heroAccent').value = h.accent_text || '';
+            document.getElementById('heroTitleEnd').value = h.headline_after_accent || '';
+            document.getElementById('heroSubtitle').value = h.subtitle || '';
+        }
+    } catch(e) { console.error('Error loading hero'); }
+}
+
+async function saveHero() {
+    const badge_text = document.getElementById('heroBadge').value.trim();
+    const headline_before_accent = document.getElementById('heroTitle').value.trim();
+    const accent_text = document.getElementById('heroAccent').value.trim();
+    const headline_after_accent = document.getElementById('heroTitleEnd').value.trim();
+    const subtitle = document.getElementById('heroSubtitle').value.trim();
+
+    if(!headline_before_accent || !accent_text) {
+        toast('Headline and accent text are required');
+        return;
+    }
+
+    const payload = {
+        badge_text,
+        headline_before_accent,
+        accent_text,
+        headline_after_accent,
+        subtitle,
+        is_active: true
+    };
+
+    const token = localStorage.getItem('token');
+    const url = currentHeroId ? `/hero/update_hero/${currentHeroId}/` : '/hero/create_hero/';
+    const method = currentHeroId ? 'PUT' : 'POST';
+
+    try {
+        const res = await fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if(json.status === 'success') {
+            toast('Hero section saved');
+            if(!currentHeroId && json.id) currentHeroId = json.id;
+        } else {
+            toast(json.message || 'Error saving hero');
+        }
+    } catch(e) {
+        toast('Network error saving hero');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadHeroForm);
+{% endblock %}
